@@ -1,0 +1,470 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Sole platform administrator verified strictly by email_verified == true
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email.lower() == 'wizkidtheo30@gmail.com';
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.role in ['FAN', 'ARTIST', 'PROMOTER', 'ADMIN'] &&
+             isOptStr(data, 'photoUrl', 500) &&
+             isOptStr(data, 'phone', 30) &&
+             isOptStr(data, 'bio', 400) &&
+             isOptStr(data, 'county', 60) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidArtist(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.stageName is string && data.stageName.size() >= 1 && data.stageName.size() <= 80 &&
+             data.county is string && data.county.size() >= 1 && data.county.size() <= 60 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 40 &&
+             data.bio is string && data.bio.size() <= 600 &&
+             data.featured is bool &&
+             data.verified is bool &&
+             data.totalSalesCount is int && data.totalSalesCount >= 0 &&
+             isOptStr(data, 'avatarResKey', 80) &&
+             isOptStr(data, 'avatarUrl', 500) &&
+             isOptStr(data, 'momoPhone', 30) &&
+             isOptStr(data, 'orangePhone', 30) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPromoter(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.organization is string && data.organization.size() <= 100 &&
+             data.region is string && data.region.size() >= 1 && data.region.size() <= 60 &&
+             data.approved is bool &&
+             isOptStr(data, 'bio', 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMusic(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.artistId is string && data.artistId.size() >= 1 && data.artistId.size() <= 128 &&
+             data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 40 &&
+             data.priceLrd is int && data.priceLrd > 0 && data.priceLrd <= 500000 &&
+             data.durationSec is int && data.durationSec > 0 && data.durationSec <= 7200 &&
+             data.featured is bool &&
+             data.popular is bool &&
+             data.published is bool &&
+             data.playCount is int && data.playCount >= 0 &&
+             isOptStr(data, 'description', 600) &&
+             isOptStr(data, 'coverResKey', 80) &&
+             isOptStr(data, 'coverUrl', 500) &&
+             (!('previewToneHz' in data) || (data.previewToneHz is int && data.previewToneHz >= 80 && data.previewToneHz <= 1200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVideo(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.artistId is string && data.artistId.size() >= 1 && data.artistId.size() <= 128 &&
+             data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 40 &&
+             data.priceLrd is int && data.priceLrd > 0 && data.priceLrd <= 500000 &&
+             data.durationSec is int && data.durationSec > 0 && data.durationSec <= 7200 &&
+             data.featured is bool &&
+             data.published is bool &&
+             data.viewCount is int && data.viewCount >= 0 &&
+             isOptStr(data, 'description', 600) &&
+             isOptStr(data, 'thumbResKey', 80) &&
+             isOptStr(data, 'thumbUrl', 500) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaymentSubmission(data) {
+      return data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80 &&
+             data.itemType in ['MUSIC', 'VIDEO', 'VERIFICATION'] &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.artistId is string && data.artistId.size() >= 1 && data.artistId.size() <= 128 &&
+             data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.amountLrd is int && data.amountLrd > 0 && data.amountLrd <= 500000 &&
+             data.paymentMethod == 'MTN_MOMO' &&
+             data.momoRecipient is string && data.momoRecipient.size() >= 6 && data.momoRecipient.size() <= 30 &&
+             data.senderPhone is string && data.senderPhone.size() >= 6 && data.senderPhone.size() <= 30 &&
+             data.txReference is string && data.txReference.size() >= 4 && data.txReference.size() <= 64 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.artistShareLrd is int && data.artistShareLrd >= 0 &&
+             data.platformShareLrd is int && data.platformShareLrd >= 0 &&
+             isOptStr(data, 'adminNote', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTxRef(data) {
+      return data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.submissionId is string && data.submissionId.size() >= 1 && data.submissionId.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPurchase(data) {
+      return data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.submissionId is string && data.submissionId.size() >= 1 && data.submissionId.size() <= 128 &&
+             data.itemType in ['MUSIC', 'VIDEO', 'VERIFICATION'] &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.artistId is string && data.artistId.size() >= 1 && data.artistId.size() <= 128 &&
+             data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.grossLrd is int && data.grossLrd > 0 &&
+             data.artistShareLrd is int && data.artistShareLrd >= 0 &&
+             data.platformShareLrd is int && data.platformShareLrd >= 0 &&
+             (data.artistShareLrd + data.platformShareLrd == data.grossLrd) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidEntitlement(data) {
+      return data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.purchaseId is string && data.purchaseId.size() >= 1 && data.purchaseId.size() <= 128 &&
+             data.itemType in ['MUSIC', 'VIDEO'] &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.grantedByAdminId is string && data.grantedByAdminId.size() >= 1 && data.grantedByAdminId.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWallet(data) {
+      return data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.totalEarnedLrd is int && data.totalEarnedLrd >= 0 &&
+             data.availableBalanceLrd is int && data.availableBalanceLrd >= 0 &&
+             data.pendingWithdrawalsLrd is int && data.pendingWithdrawalsLrd >= 0 &&
+             data.withdrawnLrd is int && data.withdrawnLrd >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWalletTx(data) {
+      return data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.type in ['SALE_CREDIT', 'WITHDRAWAL_REQUEST', 'WITHDRAWAL_PAID', 'WITHDRAWAL_REFUND'] &&
+             data.amountLrd is int && data.amountLrd > 0 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+             data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.artistOwnerId is string && data.artistOwnerId.size() >= 1 && data.artistOwnerId.size() <= 128 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.amountLrd is int && data.amountLrd >= 500 && data.amountLrd <= 5000000 &&
+             data.payoutMethod in ['MTN_MOMO', 'ORANGE_MONEY'] &&
+             data.payoutPhone is string && data.payoutPhone.size() >= 6 && data.payoutPhone.size() <= 30 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             isOptStr(data, 'settlementRef', 80) &&
+             isOptStr(data, 'adminNote', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPromoOpportunity(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.itemType in ['MUSIC', 'VIDEO'] &&
+             data.description is string && data.description.size() <= 600 &&
+             data.budgetLrd is int && data.budgetLrd >= 0 &&
+             data.region is string && data.region.size() >= 1 && data.region.size() <= 80 &&
+             data.status in ['OPEN', 'ASSIGNED', 'COMPLETED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPromoActivity(data) {
+      return data.promoterId is string && data.promoterId.size() >= 1 && data.promoterId.size() <= 128 &&
+             data.promoterName is string && data.promoterName.size() >= 1 && data.promoterName.size() <= 80 &&
+             data.opportunityId is string && data.opportunityId.size() >= 1 && data.opportunityId.size() <= 128 &&
+             data.opportunityTitle is string && data.opportunityTitle.size() >= 1 && data.opportunityTitle.size() <= 120 &&
+             data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 60 &&
+             data.note is string && data.note.size() <= 400 &&
+             data.reachCount is int && data.reachCount >= 0 && data.reachCount <= 100000000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.mtnNumberOne is string && data.mtnNumberOne.size() >= 6 && data.mtnNumberOne.size() <= 30 &&
+             data.mtnNumberTwo is string && data.mtnNumberTwo.size() >= 6 && data.mtnNumberTwo.size() <= 30 &&
+             data.orangeEnabled is bool &&
+             data.artistSharePercent is int && data.artistSharePercent == 60 &&
+             data.platformSharePercent is int && data.platformSharePercent == 40 &&
+             data.minWithdrawalLrd is int && data.minWithdrawalLrd == 500 &&
+             (!('verificationFeeLrd' in data) || (data.verificationFeeLrd is int && data.verificationFeeLrd >= 100 && data.verificationFeeLrd <= 500000)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII isolated to owner and admin)
+    match /profiles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isValidId(uid) && isSignedIn() && isOwner(uid) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'role', 'phone', 'bio', 'county', 'createdAt', 'updatedAt']) &&
+                       isValidProfile(incoming()) &&
+                       // NEVER allow self-registration as ADMIN unless verified platform owner email
+                       (incoming().role in ['FAN', 'ARTIST', 'PROMOTER'] || (incoming().role == 'ADMIN' && isAdmin()));
+
+      allow update: if isValidId(uid) && isSignedIn() && isValidProfile(incoming()) && (
+        isAdmin() ||
+        (isOwner(uid) &&
+         incoming().uid == existing().uid &&
+         incoming().email == existing().email &&
+         incoming().role == existing().role &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'phone', 'bio', 'county', 'updatedAt']))
+      );
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 2. Public Artist Showcase
+    match /artists/{artistId} {
+      allow get: if isValidId(artistId) && isSignedIn();
+      allow list: if isSignedIn();
+
+      allow create: if isValidId(artistId) && isSignedIn() && isValidArtist(incoming()) &&
+                       incoming().keys().hasAll(['ownerId', 'stageName', 'county', 'genre', 'bio', 'featured', 'verified', 'totalSalesCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'stageName', 'county', 'genre', 'bio', 'avatarResKey', 'avatarUrl', 'featured', 'verified', 'momoPhone', 'orangePhone', 'totalSalesCount', 'createdAt', 'updatedAt']) && (
+        isAdmin() ||
+        (incoming().ownerId == request.auth.uid &&
+         incoming().featured == false &&
+         incoming().verified == false &&
+         incoming().totalSalesCount == 0)
+      );
+
+      allow update: if isValidId(artistId) && isSignedIn() && isValidArtist(incoming()) && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid &&
+         incoming().ownerId == existing().ownerId &&
+         incoming().featured == existing().featured &&
+         incoming().verified == existing().verified &&
+         incoming().totalSalesCount == existing().totalSalesCount &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['stageName', 'county', 'genre', 'bio', 'avatarResKey', 'avatarUrl', 'momoPhone', 'orangePhone', 'updatedAt']))
+      );
+
+      allow delete: if isValidId(artistId) && isAdmin();
+    }
+
+    // 3. Promoters
+    match /promoters/{promoterId} {
+      allow get: if isValidId(promoterId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isValidId(promoterId) && isSignedIn() && isValidPromoter(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().approved == false &&
+                       incoming().keys().hasAll(['ownerId', 'displayName', 'organization', 'region', 'approved', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'displayName', 'organization', 'region', 'bio', 'approved', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(promoterId) && isSignedIn() && isValidPromoter(incoming()) && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid &&
+         incoming().ownerId == existing().ownerId &&
+         incoming().approved == existing().approved &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'organization', 'region', 'bio', 'updatedAt']))
+      );
+
+      allow delete: if isValidId(promoterId) && isAdmin();
+    }
+
+    // 4. Official Music Catalog (ONLY Admin publishes/edits/removes)
+    match /music/{trackId} {
+      allow get: if isValidId(trackId) && isSignedIn() && (isAdmin() || existing().published == true);
+      allow list: if isSignedIn() && (isAdmin() || existing().published == true);
+      allow create: if isValidId(trackId) && isAdmin() && isValidMusic(incoming()) &&
+                       incoming().keys().hasAll(['title', 'artistId', 'artistOwnerId', 'artistName', 'genre', 'priceLrd', 'durationSec', 'featured', 'popular', 'published', 'playCount', 'createdAt', 'updatedAt']);
+      allow update: if isValidId(trackId) && isAdmin() && isValidMusic(incoming());
+      allow delete: if isValidId(trackId) && isAdmin();
+    }
+
+    // 5. Official Music Video Catalog (ONLY Admin publishes/edits/removes)
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && isSignedIn() && (isAdmin() || existing().published == true);
+      allow list: if isSignedIn() && (isAdmin() || existing().published == true);
+      allow create: if isValidId(videoId) && isAdmin() && isValidVideo(incoming()) &&
+                       incoming().keys().hasAll(['title', 'artistId', 'artistOwnerId', 'artistName', 'genre', 'priceLrd', 'durationSec', 'featured', 'published', 'viewCount', 'createdAt', 'updatedAt']);
+      allow update: if isValidId(videoId) && isAdmin() && isValidVideo(incoming());
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    // 6. Manual MTN Mobile Money Payment Submissions
+    match /payment_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isSignedIn() && (isAdmin() || existing().buyerId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().buyerId == request.auth.uid);
+
+      // Customer submits PENDING request only; shares start at 0 until Admin approves
+      allow create: if isValidId(submissionId) && isSignedIn() && isValidPaymentSubmission(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().artistShareLrd == 0 &&
+                       incoming().platformShareLrd == 0 &&
+                       incoming().keys().hasAll(['buyerId', 'buyerName', 'itemType', 'itemId', 'itemTitle', 'artistId', 'artistOwnerId', 'artistName', 'amountLrd', 'paymentMethod', 'momoRecipient', 'senderPhone', 'txReference', 'status', 'artistShareLrd', 'platformShareLrd', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['buyerId', 'buyerName', 'itemType', 'itemId', 'itemTitle', 'artistId', 'artistOwnerId', 'artistName', 'amountLrd', 'paymentMethod', 'momoRecipient', 'senderPhone', 'txReference', 'status', 'adminNote', 'artistShareLrd', 'platformShareLrd', 'createdAt', 'updatedAt']);
+
+      // ONLY Admin may approve or reject (terminal states cannot be edited by non-admin)
+      allow update: if isValidId(submissionId) && isAdmin() && isValidPaymentSubmission(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().itemId == existing().itemId &&
+                       incoming().txReference == existing().txReference &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'artistShareLrd', 'platformShareLrd', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 7. Unique MTN MoMo Transaction Reference Locks (prevents duplicate submissions)
+    match /tx_references/{refKey} {
+      allow get: if isValidId(refKey) && isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isValidId(refKey) && isSignedIn() && isValidTxRef(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().keys().hasAll(['buyerId', 'submissionId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['buyerId', 'submissionId', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    // 8. Approved Purchases Ledger (ONLY Admin creates during approval transaction)
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isSignedIn() && (isAdmin() || existing().buyerId == request.auth.uid || existing().artistOwnerId == request.auth.uid);
+      allow list: if isAdmin() ||
+                     (isSignedIn() && existing().buyerId == request.auth.uid) ||
+                     (isSignedIn() && existing().artistOwnerId == request.auth.uid);
+      allow create: if isValidId(purchaseId) && isAdmin() && isValidPurchase(incoming());
+      allow update, delete: if false;
+    }
+
+    // 9. Per-Item Download Entitlements (ONLY Admin grants upon payment approval)
+    match /download_entitlements/{entitlementId} {
+      allow get: if isValidId(entitlementId) && isSignedIn() && (isAdmin() || existing().buyerId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().buyerId == request.auth.uid);
+      allow create: if isValidId(entitlementId) && isAdmin() && isValidEntitlement(incoming()) &&
+                       incoming().grantedByAdminId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 10. Artist Wallets (NEVER writable directly by artists)
+    match /wallets/{artistOwnerId} {
+      allow get: if isValidId(artistOwnerId) && isSignedIn() && (isAdmin() || isOwner(artistOwnerId));
+      allow list: if isAdmin() || (isSignedIn() && existing().artistOwnerId == request.auth.uid);
+      allow create, update: if isValidId(artistOwnerId) && isAdmin() && isValidWallet(incoming());
+      allow delete: if false;
+    }
+
+    // 11. Wallet Transactions Ledger
+    match /wallet_transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (isAdmin() || existing().artistOwnerId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().artistOwnerId == request.auth.uid);
+      allow create: if isValidId(txId) && isAdmin() && isValidWalletTx(incoming());
+      allow update, delete: if false;
+    }
+
+    // 12. Withdrawal Requests (Minimum 500 LRD, must not exceed available balance)
+    match /withdrawal_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (isAdmin() || existing().artistOwnerId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().artistOwnerId == request.auth.uid);
+
+      allow create: if isValidId(requestId) && isSignedIn() && isValidWithdrawal(incoming()) &&
+                       incoming().artistOwnerId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().amountLrd >= 500 &&
+                       incoming().keys().hasAll(['artistOwnerId', 'artistName', 'amountLrd', 'payoutMethod', 'payoutPhone', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['artistOwnerId', 'artistName', 'amountLrd', 'payoutMethod', 'payoutPhone', 'status', 'settlementRef', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+                       get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.availableBalanceLrd >= incoming().amountLrd;
+
+      allow update: if isValidId(requestId) && isAdmin() && isValidWithdrawal(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().artistOwnerId == existing().artistOwnerId &&
+                       incoming().amountLrd == existing().amountLrd &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'settlementRef', 'adminNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 13. Promotional Opportunities (Admin creates; Promoters browse)
+    match /promo_opportunities/{oppId} {
+      allow get: if isValidId(oppId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(oppId) && isAdmin() && isValidPromoOpportunity(incoming());
+      allow update: if isValidId(oppId) && isAdmin() && isValidPromoOpportunity(incoming());
+      allow delete: if isValidId(oppId) && isAdmin();
+    }
+
+    // 14. Promotional Activity Tracking Logs
+    match /promo_activities/{activityId} {
+      allow get: if isValidId(activityId) && isSignedIn() && (isAdmin() || existing().promoterId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().promoterId == request.auth.uid);
+      allow create: if isValidId(activityId) && isSignedIn() && isValidPromoActivity(incoming()) &&
+                       incoming().promoterId == request.auth.uid &&
+                       exists(/databases/$(database)/documents/promo_opportunities/$(incoming().opportunityId));
+      allow update, delete: if isValidId(activityId) && isAdmin();
+    }
+
+    // 15. Platform Payment Settings Singleton
+    match /platform_settings/{settingId} {
+      allow get: if isValidId(settingId) && isSignedIn();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming());
+      allow delete: if false;
+    }
+  }
+}

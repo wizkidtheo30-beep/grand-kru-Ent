@@ -1,0 +1,6 @@
+{
+  "name": "Grand Kru Entertainment",
+  "description": "Music and video marketplace for Liberia featuring LRD mobile money payments, 60/40 artist revenue sharing, wallets, and role-based dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

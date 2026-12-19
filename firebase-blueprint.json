@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile with role-based permissions. Admin role is restricted to the platform owner email.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Verified Google account email" },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL" },
+        "role": { "type": "string", "enum": ["FAN", "ARTIST", "PROMOTER", "ADMIN"] },
+        "phone": { "type": "string", "description": "Liberia phone number" },
+        "bio": { "type": "string", "description": "Short biography" },
+        "county": { "type": "string", "description": "County in Liberia" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Artist": {
+      "title": "Artist",
+      "description": "Public artist showcase profile on Grand Kru Entertainment.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "stageName": { "type": "string" },
+        "county": { "type": "string" },
+        "genre": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarResKey": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "momoPhone": { "type": "string" },
+        "orangePhone": { "type": "string" },
+        "totalSalesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "stageName", "county", "genre", "bio", "featured", "verified", "totalSalesCount", "createdAt", "updatedAt"]
+    },
+    "Promoter": {
+      "title": "Promoter",
+      "description": "Promoter profile for discovering artists and tracking campaigns.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "organization": { "type": "string" },
+        "region": { "type": "string" },
+        "bio": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "organization", "region", "approved", "createdAt", "updatedAt"]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Official music release published exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "genre": { "type": "string" },
+        "description": { "type": "string" },
+        "priceLrd": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "coverResKey": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "previewToneHz": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "playCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "artistId", "artistOwnerId", "artistName", "genre", "priceLrd", "durationSec", "featured", "popular", "published", "playCount", "createdAt", "updatedAt"]
+    },
+    "VideoRelease": {
+      "title": "VideoRelease",
+      "description": "Official music video published exclusively by the administrator.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artistId": { "type": "string" },
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "genre": { "type": "string" },
+        "description": { "type": "string" },
+        "priceLrd": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "thumbResKey": { "type": "string" },
+        "thumbUrl": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "viewCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "artistId", "artistOwnerId", "artistName", "genre", "priceLrd", "durationSec", "featured", "published", "viewCount", "createdAt", "updatedAt"]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "Manual MTN Mobile Money payment verification request submitted by a buyer.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["MUSIC", "VIDEO", "VERIFICATION"] },
+        "itemId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "artistId": { "type": "string" },
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "amountLrd": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["MTN_MOMO"] },
+        "momoRecipient": { "type": "string" },
+        "senderPhone": { "type": "string" },
+        "txReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "artistShareLrd": { "type": "number" },
+        "platformShareLrd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "buyerName", "itemType", "itemId", "itemTitle", "artistId", "artistOwnerId", "artistName", "amountLrd", "paymentMethod", "momoRecipient", "senderPhone", "txReference", "status", "artistShareLrd", "platformShareLrd", "createdAt", "updatedAt"]
+    },
+    "TxReferenceLock": {
+      "title": "TxReferenceLock",
+      "description": "Unique lock document preventing duplicate MTN Mobile Money transaction references.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "submissionId", "createdAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Completed purchase ledger entry created exclusively upon administrator payment approval.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["MUSIC", "VIDEO", "VERIFICATION"] },
+        "itemId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "artistId": { "type": "string" },
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "grossLrd": { "type": "number" },
+        "artistShareLrd": { "type": "number" },
+        "platformShareLrd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "submissionId", "itemType", "itemId", "itemTitle", "artistId", "artistOwnerId", "artistName", "grossLrd", "artistShareLrd", "platformShareLrd", "createdAt"]
+    },
+    "DownloadEntitlement": {
+      "title": "DownloadEntitlement",
+      "description": "Per-item download access entitlement granted exclusively by administrator approval.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string" },
+        "purchaseId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["MUSIC", "VIDEO"] },
+        "itemId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "artistName": { "type": "string" },
+        "grantedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "purchaseId", "itemType", "itemId", "itemTitle", "artistName", "grantedByAdminId", "createdAt"]
+    },
+    "ArtistWallet": {
+      "title": "ArtistWallet",
+      "description": "Artist earnings wallet in Liberian Dollars. Updated exclusively by administrator settlements.",
+      "type": "object",
+      "properties": {
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "totalEarnedLrd": { "type": "number" },
+        "availableBalanceLrd": { "type": "number" },
+        "pendingWithdrawalsLrd": { "type": "number" },
+        "withdrawnLrd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["artistOwnerId", "artistName", "totalEarnedLrd", "availableBalanceLrd", "pendingWithdrawalsLrd", "withdrawnLrd", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable wallet credit/debit ledger record.",
+      "type": "object",
+      "properties": {
+        "artistOwnerId": { "type": "string" },
+        "type": { "type": "string", "enum": ["SALE_CREDIT", "WITHDRAWAL_REQUEST", "WITHDRAWAL_PAID", "WITHDRAWAL_REFUND"] },
+        "amountLrd": { "type": "number" },
+        "description": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["artistOwnerId", "type", "amountLrd", "description", "referenceId", "createdAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Artist withdrawal request in LRD (minimum 500 LRD) requiring administrator approval.",
+      "type": "object",
+      "properties": {
+        "artistOwnerId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "amountLrd": { "type": "number" },
+        "payoutMethod": { "type": "string", "enum": ["MTN_MOMO", "ORANGE_MONEY"] },
+        "payoutPhone": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "settlementRef": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["artistOwnerId", "artistName", "amountLrd", "payoutMethod", "payoutPhone", "status", "createdAt", "updatedAt"]
+    },
+    "PromoOpportunity": {
+      "title": "PromoOpportunity",
+      "description": "Administrator-approved promotional campaign opportunity for promoters.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artistName": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["MUSIC", "VIDEO"] },
+        "description": { "type": "string" },
+        "budgetLrd": { "type": "number" },
+        "region": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "ASSIGNED", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "artistName", "itemTitle", "itemType", "description", "budgetLrd", "region", "status", "createdAt", "updatedAt"]
+    },
+    "PromoActivity": {
+      "title": "PromoActivity",
+      "description": "Promotional activity log tracked by a promoter.",
+      "type": "object",
+      "properties": {
+        "promoterId": { "type": "string" },
+        "promoterName": { "type": "string" },
+        "opportunityId": { "type": "string" },
+        "opportunityTitle": { "type": "string" },
+        "channel": { "type": "string" },
+        "note": { "type": "string" },
+        "reachCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["promoterId", "promoterName", "opportunityId", "opportunityTitle", "channel", "note", "reachCount", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Singleton administrator payment and revenue share settings.",
+      "type": "object",
+      "properties": {
+        "mtnNumberOne": { "type": "string" },
+        "mtnNumberTwo": { "type": "string" },
+        "orangeEnabled": { "type": "boolean" },
+        "artistSharePercent": { "type": "number" },
+        "platformSharePercent": { "type": "number" },
+        "minWithdrawalLrd": { "type": "number" },
+        "verificationFeeLrd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mtnNumberOne", "mtnNumberTwo", "orangeEnabled", "artistSharePercent", "platformSharePercent", "minWithdrawalLrd", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{uid}": { "schema": { "$ref": "UserProfile" }, "description": "User profiles scoped to owner and admin." },
+    "/artists/{artistId}": { "schema": { "$ref": "Artist" }, "description": "Public artist showcase profiles." },
+    "/promoters/{promoterId}": { "schema": { "$ref": "Promoter" }, "description": "Promoter profiles." },
+    "/music/{trackId}": { "schema": { "$ref": "MusicTrack" }, "description": "Official music catalog published by admin." },
+    "/videos/{videoId}": { "schema": { "$ref": "VideoRelease" }, "description": "Official music video catalog published by admin." },
+    "/payment_submissions/{submissionId}": { "schema": { "$ref": "PaymentSubmission" }, "description": "Manual MTN Mobile Money verification submissions." },
+    "/tx_references/{refKey}": { "schema": { "$ref": "TxReferenceLock" }, "description": "Unique MTN transaction reference locks." },
+    "/purchases/{purchaseId}": { "schema": { "$ref": "Purchase" }, "description": "Approved purchase ledger records." },
+    "/download_entitlements/{entitlementId}": { "schema": { "$ref": "DownloadEntitlement" }, "description": "Approved per-item download entitlements." },
+    "/wallets/{artistOwnerId}": { "schema": { "$ref": "ArtistWallet" }, "description": "Artist LRD wallet balances." },
+    "/wallet_transactions/{txId}": { "schema": { "$ref": "WalletTransaction" }, "description": "Immutable wallet transaction history." },
+    "/withdrawal_requests/{requestId}": { "schema": { "$ref": "WithdrawalRequest" }, "description": "Artist LRD withdrawal requests." },
+    "/promo_opportunities/{oppId}": { "schema": { "$ref": "PromoOpportunity" }, "description": "Admin-approved promotional opportunities." },
+    "/promo_activities/{activityId}": { "schema": { "$ref": "PromoActivity" }, "description": "Promoter activity tracking logs." },
+    "/platform_settings/{settingId}": { "schema": { "$ref": "PlatformSettings" }, "description": "Platform configuration document." }
+  }
+}
